@@ -1,0 +1,16 @@
+import {Button} from '@/components/ui/button';
+import {total,nights} from '../services/stay-storage';
+import type {Guest,Stay} from '../types/stay';
+import {createPortal} from 'react-dom';
+import {useState} from 'react';
+import './registration-card.css';
+export function RegistrationCard({stay,guests,ar}:{stay:Stay;guests:Guest[];ar:boolean}){
+ const [preview,setPreview]=useState(false);
+ const people=stay.guestIds.map(id=>guests.find(g=>g.id===id));
+ const g=people[0];
+ const day=(v:string)=>v?new Date(v).toLocaleDateString('en-GB'):'';
+ const hour=(v:string)=>v?new Date(v).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):'';
+ const row=(en:string,value:string,arabic:string)=><tr key={en}><th>{en}</th><td dir="auto">{value}</td><th dir="rtl">{arabic}</th></tr>;
+ const signature=(en:string,a:string)=><div className="rc-signature">{en}<br/>{a}<div>....................................</div></div>;
+ return <><Button variant="outline" onClick={()=>setPreview(true)}>{ar?'معاينة وطباعة RC':'Preview & print RC'}</Button>{preview&&createPortal(<div className="rc-overlay" role="dialog" aria-modal="true" aria-label="Registration card" onKeyDown={e=>{if(e.key==='Escape')setPreview(false);}}><div className="rc-toolbar"><Button autoFocus onClick={()=>window.print()}>{ar?'طباعة':'Print'}</Button><Button variant="outline" onClick={()=>setPreview(false)}>{ar?'إغلاق':'Close'}</Button></div><div className="rc-paper" dir="ltr"><header><strong>ROYAL HOTEL</strong><h1>فندق رويال — R.C</h1><p>رقم المسلسل / Serial: {stay.id}</p></header><table><tbody>{row('Name',g?.name??'','اسم النزيل')}{row('Address',g?.address??'','العنوان')}{row('ID',g?.document??'','الرقم القومي / الهوية')}{row('Tel.',g?.phone??'','التليفون')}{row('Date of arrival',day(stay.arrival),'تاريخ الوصول')}{row('Arrival hour',hour(stay.arrival),'ساعة الوصول')}{row('Room No.',stay.roomNumber,'رقم الغرفة')}</tbody></table><div className="rc-signatures">{signature('Employee signature','توقيع الموظف')}{signature('Guest signature','توقيع النزيل')}</div><section dir="rtl"><b>تعليمات:</b><p>آخر موعد للمغادرة هو الساعة 12 ظهرًا، ويحق للفندق بعدها احتساب يوم إضافي.</p><p>يقدم الإفطار يوميًا من الساعة 7:30 إلى 10:30 صباحًا بداية من اليوم التالي للوصول.</p><p>على النزيل عند خروجه من الفندق ترك مفتاح غرفته عند مكتب الاستقبال لحين عودته.</p></section><table><tbody>{row('Departure Date',day(stay.closed),'تاريخ المغادرة')}{row('Departure hour',hour(stay.closed),'ساعة المغادرة')}{row('Number of nights',stay.closed?String(stay.segments.reduce((n,s)=>n+nights(s.from,s.to||stay.closed),0)):'','عدد الليالي')}{row('The amount',stay.closed?`${total(stay,stay.closed).toFixed(2)} EGP`:'','المبلغ')}</tbody></table>{signature('Employee signature','توقيع الموظف')}</div>{people.length>1&&<div className="rc-paper rc-attachment" dir="rtl"><h1>كشف المرافقين — Companions</h1><p>رقم الإقامة: {stay.id} — الغرفة: {stay.roomNumber}</p><table><thead><tr><th>الاسم</th><th>الجنسية</th><th>الهوية</th><th>الهاتف</th><th>العنوان</th></tr></thead><tbody>{people.slice(1).map((p,i)=><tr key={i}><td>{p?.name}</td><td>{p?.nationality}</td><td>{p?.document}</td><td>{p?.phone}</td><td>{p?.address}</td></tr>)}</tbody></table>{signature('Employee signature','توقيع الموظف')}</div>}</div>,document.body)}</>;
+}
