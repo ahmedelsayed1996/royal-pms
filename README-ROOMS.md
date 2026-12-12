@@ -1,0 +1,2 @@
+# Royal PMS — Rooms module
+Merge src into project root, replacing matching files. No new dependencies. Run npm run build, npm run lint, npm run dev. Open /rooms. Demo only: 100 rooms, 5 floors, sample rates in EGP, localStorage per browser. Occupied demo rooms cannot be manually vacated or disabled. Catalog entries can be added/edited, not deleted. No backend, permissions, audit or reservations integration yet. Test both languages/themes, mobile, filters, pagination, add/edit, duplicate number, status, disable/reactivate, refresh. No real guest data.

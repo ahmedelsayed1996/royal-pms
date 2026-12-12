@@ -1,0 +1,3 @@
+import { useTranslation } from "react-i18next";
+import type { Room } from "../types/room";
+export function RoomStatusBadge({room}:{room:Room}) { const {t}=useTranslation("rooms"); const color= !room.active ? "bg-muted text-muted-foreground" : {available:"bg-success/10 text-success",occupied:"bg-info/10 text-info",dirty:"bg-warning/10 text-warning",maintenance:"bg-destructive/10 text-destructive"}[room.status]; return <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${color}`}><span className="size-1.5 rounded-full bg-current"/>{t(room.active?room.status:"inactive")}</span>; }

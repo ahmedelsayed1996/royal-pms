@@ -11,6 +11,9 @@ import enNavigation from "@/locales/en/navigation.json";
 import arAuth from "@/locales/ar/auth.json";
 import enAuth from "@/locales/en/auth.json";
 
+import arRooms from "@/locales/ar/rooms.json";
+import enRooms from "@/locales/en/rooms.json";
+
 export const DEFAULT_LANGUAGE = "ar";
 
 export const LANGUAGE_STORAGE_KEY = "royal-pms-language";
@@ -25,11 +28,13 @@ export const resources = {
     common: arCommon,
     navigation: arNavigation,
     auth: arAuth,
+    rooms: arRooms,
   },
   en: {
     common: enCommon,
     navigation: enNavigation,
     auth: enAuth,
+    rooms: enRooms,
   },
 } as const;
 
@@ -85,7 +90,7 @@ void i18n.use(initReactI18next).init({
 
   defaultNS: "common",
 
-  ns: ["common", "navigation", "auth"],
+  ns: ["common", "navigation", "auth", "rooms"],
 
   interpolation: {
     escapeValue: false,
