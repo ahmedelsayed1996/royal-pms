@@ -1,0 +1,39 @@
+
+{
+  "app": {
+    "name": "Royal PMS",
+    "description": "Royal Hotel Management System",
+    "welcome": "Welcome to Royal"
+  },
+  "actions": {
+    "add": "Add",
+    "edit": "Edit",
+    "delete": "Delete",
+    "save": "Save",
+    "cancel": "Cancel",
+    "confirm": "Confirm",
+    "search": "Search",
+    "filter": "Filter",
+    "view": "View Details",
+    "print": "Print",
+    "export": "Export",
+    "back": "Back",
+    "close": "Close",
+    "login": "Login",
+    "logout": "Logout"
+  },
+  "status": {
+    "active": "Active",
+    "inactive": "Inactive",
+    "loading": "Loading...",
+    "success": "Operation completed successfully",
+    "error": "Something went wrong",
+    "noData": "No data available"
+  },
+  "theme": {
+    "title": "Change display theme",
+    "light": "Light Mode",
+    "dark": "Dark Mode",
+    "system": "System Settings"
+  }
+}

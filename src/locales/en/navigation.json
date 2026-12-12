@@ -1,0 +1,18 @@
+
+{
+  "groups": {
+    "operations": "Hotel Operations",
+    "financial": "Financial Management",
+    "system": "System Management"
+  },
+  "dashboard": "Dashboard",
+  "rooms": "Rooms Management",
+  "guests": "Guests Management",
+  "reservations": "Reservations",
+  "housekeeping": "Housekeeping",
+  "finance": "Finance & Cashier",
+  "expenses": "Expenses",
+  "reports": "Reports",
+  "users": "Users & Roles",
+  "settings": "Settings"
+}

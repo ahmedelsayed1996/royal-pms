@@ -1,0 +1,219 @@
+
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@import "@fontsource/ibm-plex-sans-arabic/400.css";
+@import "@fontsource/ibm-plex-sans-arabic/500.css";
+@import "@fontsource/ibm-plex-sans-arabic/600.css";
+@import "@fontsource/ibm-plex-sans-arabic/700.css";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ========================================
+   Royal PMS — Theme Tokens
+======================================== */
+
+@theme inline {
+  --font-sans: "IBM Plex Sans Arabic", sans-serif;
+  --font-heading: var(--font-sans);
+
+  /* Brand */
+  --color-royal-gold: #b49a62;
+  --color-royal-navy: #18212f;
+
+  /* Core */
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+
+  /* Actions */
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+
+  /* Status */
+  --color-destructive: var(--destructive);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-info: var(--info);
+
+  /* Borders & Inputs */
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  /* Charts */
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+
+  /* Sidebar */
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  /* Radius */
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+/* ========================================
+   Light Mode
+======================================== */
+
+:root {
+  color-scheme: light;
+
+  --radius: 0.625rem;
+
+  --background: #f6f7fb;
+  --foreground: #18212f;
+
+  --card: #ffffff;
+  --card-foreground: #18212f;
+
+  --popover: #ffffff;
+  --popover-foreground: #18212f;
+
+  --primary: #b49a62;
+  --primary-foreground: #18212f;
+
+  --secondary: #e9edf2;
+  --secondary-foreground: #18212f;
+
+  --muted: #f0f2f5;
+  --muted-foreground: #596579;
+
+  --accent: #f2ebdd;
+  --accent-foreground: #665027;
+
+  --destructive: #b91c1c;
+  --success: #18764f;
+  --warning: #92600c;
+  --info: #285da8;
+
+  --border: #e5e7eb;
+  --input: #cbd5e1;
+  --ring: #94783e;
+
+  --chart-1: #b49a62;
+  --chart-2: #5081c7;
+  --chart-3: #29966b;
+  --chart-4: #d45454;
+  --chart-5: #8b5cf6;
+
+  --sidebar: #18212f;
+  --sidebar-foreground: #e5e7eb;
+
+  --sidebar-primary: #b49a62;
+  --sidebar-primary-foreground: #18212f;
+
+  --sidebar-accent: #2a3546;
+  --sidebar-accent-foreground: #e1c88e;
+
+  --sidebar-border: #344155;
+  --sidebar-ring: #b49a62;
+}
+
+/* ========================================
+   Dark Mode
+======================================== */
+
+.dark {
+  color-scheme: dark;
+
+  --background: #101722;
+  --foreground: #f1f5f9;
+
+  --card: #18212f;
+  --card-foreground: #f1f5f9;
+
+  --popover: #18212f;
+  --popover-foreground: #f1f5f9;
+
+  --primary: #c8ad73;
+  --primary-foreground: #18212f;
+
+  --secondary: #263244;
+  --secondary-foreground: #e5e7eb;
+
+  --muted: #222d3d;
+  --muted-foreground: #a0aec0;
+
+  --accent: #3a3428;
+  --accent-foreground: #e1c88e;
+
+  --destructive: #f87171;
+  --success: #4ade80;
+  --warning: #fbbf24;
+  --info: #60a5fa;
+
+  --border: #2d394b;
+  --input: #536176;
+  --ring: #c8ad73;
+
+  --chart-1: #c8ad73;
+  --chart-2: #60a5fa;
+  --chart-3: #4ade80;
+  --chart-4: #f87171;
+  --chart-5: #a78bfa;
+
+  --sidebar: #131c29;
+  --sidebar-foreground: #e5e7eb;
+
+  --sidebar-primary: #c8ad73;
+  --sidebar-primary-foreground: #18212f;
+
+  --sidebar-accent: #263244;
+  --sidebar-accent-foreground: #e1c88e;
+
+  --sidebar-border: #2d394b;
+  --sidebar-ring: #c8ad73;
+}
+
+/* ========================================
+   Global Base Styles
+======================================== */
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  html {
+    @apply font-sans;
+  }
+
+  body {
+    @apply min-h-screen bg-background text-foreground antialiased;
+  }
+
+  button:not(:disabled) {
+    @apply cursor-pointer;
+  }
+
+  #root {
+    @apply min-h-screen;
+  }
+}
