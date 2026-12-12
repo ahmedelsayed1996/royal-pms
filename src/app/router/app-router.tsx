@@ -48,11 +48,7 @@ export const appRouter = createBrowserRouter([
 
   // Dashboard Routes
   {
-    element: (
-      <Suspense fallback={<PageLoader />}>
-        <DashboardLayout />
-      </Suspense>
-    ),
+    element: <DashboardLayout />,
     children: [
       {
         path: ROUTES.DASHBOARD,

@@ -1,4 +1,3 @@
-
 {
   "groups": {
     "operations": "Hotel Operations",
@@ -14,5 +13,16 @@
   "expenses": "Expenses",
   "reports": "Reports",
   "users": "Users & Roles",
-  "settings": "Settings"
+  "settings": "Settings",
+  "layout": {
+    "collapse": "Collapse sidebar",
+    "expand": "Expand sidebar",
+    "menu": "Main navigation",
+    "home": "Home",
+    "demo": "Demo mode",
+    "user": "System administrator",
+    "account": "User account",
+    "logout": "Sign out",
+    "close": "Close menu"
+  }
 }
