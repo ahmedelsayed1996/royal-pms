@@ -1,13 +1,32 @@
-﻿import { useTranslation } from "react-i18next";
+import {useEffect,useState} from 'react';
+import {useTranslation} from 'react-i18next';
+import {Link} from 'react-router';
+import {BedDouble,CalendarDays,Wallet,TrendingUp,Users,Brush,RefreshCw,ArrowUpRight} from 'lucide-react';
+import {Button} from '@/components/ui/button';
+import {PageHeader} from '@/components/shared/page-header';
+import {loadReportData,localDay,report} from '@/features/reports/services/report-data';
+import {projectedTotal} from '@/features/guests/services/stay-storage';
 
-export default function DashboardPage() {
-  const { t } = useTranslation(["common", "navigation"]);
-
-  return (
-    <section className="space-y-4">
-      <h1 className="text-2xl font-bold text-foreground">
-        {t("navigation:dashboard")}
-      </h1>
-    </section>
-  );
+export default function DashboardPage(){
+ const {i18n}=useTranslation();const ar=i18n.language.startsWith('ar'),l=(a:string,b:string)=>ar?a:b;
+ const [snapshot,setSnapshot]=useState(()=>({data:loadReportData(),at:new Date().toISOString()}));
+ const [period,setPeriod]=useState<'today'|'month'>('today');
+ useEffect(()=>{const refresh=()=>setSnapshot({data:loadReportData(),at:new Date().toISOString()});window.addEventListener('focus',refresh);window.addEventListener('storage',refresh);const timer=window.setInterval(refresh,60000);return()=>{window.removeEventListener('focus',refresh);window.removeEventListener('storage',refresh);window.clearInterval(timer);};},[]);
+ const {data,at}=snapshot,today=localDay(at),from=period==='today'?today:today.slice(0,7)+'-01',r=report(data,from,today);
+ const money=(n:number)=>new Intl.NumberFormat(ar?'ar-EG':'en-EG',{style:'currency',currency:'EGP',maximumFractionDigits:2}).format(n);
+ const active=data.guests.stays.filter(s=>!s.closed),due=active.filter(s=>s.departure&&localDay(s.departure)<=today),arrivals=data.bookings.flatMap(b=>b.rooms.filter(x=>x.status==='confirmed'&&x.arrival<=today&&x.departure>today).map(x=>({...x,guest:b.name})));
+ const outstanding=active.reduce((n,s)=>n+Math.max(0,projectedTotal(s,at)-s.paid),0),occupancy=r.rooms.length?Math.round(r.occupied/r.rooms.length*100):0;
+ const statuses=[{id:'occupied',name:l('مشغولة','Occupied'),color:'#5081C7'},{id:'available',name:l('متاحة','Available'),color:'#29966B'},{id:'dirty',name:l('تحتاج تنظيف','Dirty'),color:'#C59A42'},{id:'maintenance',name:l('صيانة','Maintenance'),color:'#D45454'}].map(s=>({...s,count:r.rooms.filter(x=>x.status===s.id).length}));
+ const cards=[{name:l('الإشغال الحالي','Current occupancy'),value:`${occupancy}%`,detail:`${r.occupied} / ${r.rooms.length}`,icon:BedDouble,to:'/rooms'},{name:l('صافي التحصيل','Net collections'),value:money(r.collections),detail:l('الحركات المسجلة فقط','Tracked movements only'),icon:Wallet,to:'/finance'},{name:l('صافي التشغيل التقريبي','Indicative operating result'),value:money(r.net),detail:l('إيرادات ناقص مصروفات','Revenue less expenses'),icon:TrendingUp,to:'/reports'},{name:l('المستحقات المتوقعة','Projected outstanding'),value:money(outstanding),detail:l('الإقامات النشطة','Active stays'),icon:Users,to:'/guests'}];
+ const links=[{name:l('النزلاء والتسكين','Guests & check-in'),to:'/guests',icon:Users},{name:l('الحجوزات','Reservations'),to:'/reservations',icon:CalendarDays},{name:l('الخزينة','Cashier'),to:'/finance',icon:Wallet},{name:l('النظافة','Housekeeping'),to:'/housekeeping',icon:Brush}];
+ const panel='rounded-xl border bg-card p-4 sm:p-5';
+ const line=(name:string,value:string|number)=><div key={name} className="flex items-center justify-between gap-3 border-b py-3 last:border-0"><span className="text-sm text-muted-foreground">{name}</span><span className="font-semibold tabular-nums break-words">{value}</span></div>;
+ return <section className="space-y-5"><PageHeader title={l('لوحة التحكم','Dashboard')} description={l('نظرة عامة على أداء الفندق اليوم','Hotel operations at a glance')} actions={<Button variant="outline" onClick={()=>setSnapshot({data:loadReportData(),at:new Date().toISOString()})}><RefreshCw className="size-4"/>{l('تحديث','Refresh')}</Button>}/>
+ <div className="flex flex-wrap items-center justify-between gap-3"><div><p className="font-semibold">{new Intl.DateTimeFormat(ar?'ar-EG':'en-GB',{dateStyle:'full'}).format(new Date(at))}</p><p className="text-xs text-muted-foreground">{l('آخر تحديث','Last updated')}: {new Intl.DateTimeFormat(ar?'ar-EG':'en-GB',{timeStyle:'short'}).format(new Date(at))}</p></div><div className="flex gap-2"><Button variant={period==='today'?'default':'outline'} onClick={()=>setPeriod('today')}>{l('اليوم','Today')}</Button><Button variant={period==='month'?'default':'outline'} onClick={()=>setPeriod('month')}>{l('هذا الشهر','This month')}</Button></div></div>
+ <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{cards.map(({name,value,detail,icon:Icon,to})=><Link key={name} to={to} className={`${panel} transition-colors hover:border-[#B49A62] focus-visible:outline-2 focus-visible:outline-offset-2`}><div className="flex items-center justify-between gap-2"><Icon className="size-5 text-[#B49A62]"/><ArrowUpRight className="size-4 text-muted-foreground"/></div><p className="mt-4 text-sm text-muted-foreground">{name}</p><p className="mt-1 text-2xl font-bold break-words tabular-nums">{value}</p><p className="mt-2 text-xs text-muted-foreground">{detail}</p></Link>)}</div>
+ <div className="grid gap-4 lg:grid-cols-2"><div className={panel}><h2 className="font-semibold">{l('حالة الغرف الآن','Room status now')}</h2><div className="mt-4 flex h-4 overflow-hidden rounded-full bg-muted" role="img" aria-label={`${l('الإشغال','Occupancy')} ${occupancy}%`}>{statuses.map(s=><div key={s.id} style={{width:`${r.rooms.length?s.count/r.rooms.length*100:0}%`,backgroundColor:s.color}}/>)}</div><div className="mt-3 grid grid-cols-2 gap-3">{statuses.map(s=><div key={s.id} className="flex items-center gap-2"><span className="size-3 shrink-0 rounded-full" style={{backgroundColor:s.color}}/><span className="text-sm">{s.name}</span><span className="ms-auto font-semibold">{s.count}</span></div>)}</div><p className="mt-4 text-xs text-muted-foreground">{l('الإشغال محسوب من الغرف النشطة بما فيها الصيانة','Occupancy uses active rooms, including maintenance.')}</p></div>
+ <div className={panel}><h2 className="font-semibold">{l('الملخص المالي','Financial summary')}</h2>{line(l('إيرادات الغرف عند المغادرة','Room revenue at checkout'),money(r.roomRevenue))}{line(l('إيرادات الخدمات','Service revenue'),money(r.serviceRevenue))}{line(l('صافي المصروفات','Net expenses'),money(r.expenses))}{line(l('رصيد الخزينة المتوقع الآن','Current expected cash balance'),r.openBalance===null?l('لا يوجد شيفت مفتوح','No open shift'):money(r.openBalance))}</div></div>
+ <div className="grid gap-4 lg:grid-cols-2"><div className={panel}><div className="flex justify-between gap-2"><h2 className="font-semibold">{l('وصول متوقع اليوم أو متأخر','Expected or overdue arrivals')}</h2><Link className="text-sm underline" to="/reservations">{l('الحجوزات','Reservations')}</Link></div>{arrivals.length?arrivals.slice(0,6).map(x=>line(`${x.number} · ${x.guest} · ${x.id.slice(0,6)}`,x.arrival)):<p className="py-5 text-sm text-muted-foreground">{l('لا توجد حجوزات مستحقة للوصول','No arrivals due')}</p>}{arrivals.length>6&&<p className="text-xs text-muted-foreground">+{arrivals.length-6}</p>}</div><div className={panel}><div className="flex justify-between gap-2"><h2 className="font-semibold">{l('مغادرة متوقعة اليوم أو متأخرة','Expected or overdue departures')}</h2><Link className="text-sm underline" to="/guests">{l('النزلاء','Guests')}</Link></div>{due.length?due.slice(0,6).map(s=>line(`${s.roomNumber} · ${data.guests.guests.find(g=>g.id===s.guestIds[0])?.name??'—'} · ${s.id.slice(0,6)}`,localDay(s.departure))):<p className="py-5 text-sm text-muted-foreground">{l('لا توجد مغادرات مستحقة','No departures due')}</p>}{due.length>6&&<p className="text-xs text-muted-foreground">+{due.length-6}</p>}</div></div>
+ <div className={panel}><h2 className="mb-3 font-semibold">{l('وصول سريع','Quick access')}</h2><div className="grid grid-cols-2 gap-3 lg:grid-cols-4">{links.map(({name,to,icon:Icon})=><Link key={to} to={to} className="flex items-center gap-2 rounded-lg border p-3 text-sm hover:bg-muted"><Icon className="size-5 shrink-0 text-[#B49A62]"/>{name}</Link>)}</div></div>
+ <p className="text-xs text-muted-foreground">{l('بيانات محلية تجريبية. الفترة تؤثر على الملخص المالي فقط؛ حالة الغرف والخزينة والمستحقات لحظية عند التحديث. إيراد الغرف ينسب لتاريخ المغادرة.','Local demo data. Period affects financial summary only; rooms, cash and outstanding reflect the latest refresh. Room revenue is attributed to checkout.')}</p></section>;
 }
