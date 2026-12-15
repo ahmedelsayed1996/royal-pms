@@ -1,13 +1,24 @@
-﻿import { useTranslation } from "react-i18next";
-
-export default function HousekeepingPage() {
-  const { t } = useTranslation(["common", "navigation"]);
-
-  return (
-    <section className="space-y-4">
-      <h1 className="text-2xl font-bold text-foreground">
-        {t("navigation:housekeeping")}
-      </h1>
-    </section>
-  );
+import {useState} from 'react';
+import {useTranslation} from 'react-i18next';
+import {Button} from '@/components/ui/button';
+import {Input} from '@/components/ui/input';
+import {PageHeader} from '@/components/shared/page-header';
+import {loadRooms} from '@/features/rooms/services/room-storage';
+import {loadTasks,transition} from '../services/housekeeping-storage';
+const field='h-10 rounded-lg border border-input bg-background px-3 text-sm';
+export default function HousekeepingPage(){
+ const {i18n}=useTranslation();const ar=i18n.language.startsWith('ar');const l=(a:string,b:string)=>ar?a:b;
+ const [rooms,setRooms]=useState(loadRooms),[tasks,setTasks]=useState(loadTasks),[query,setQuery]=useState(''),[floor,setFloor]=useState('all'),[type,setType]=useState('all'),[view,setView]=useState('work'),[notes,setNotes]=useState<Record<string,string>>({}),[error,setError]=useState('');
+ const active=rooms.rooms.filter(r=>r.active),dirty=active.filter(r=>r.status==='dirty');const taskFor=(id:string)=>tasks.find(t=>t.roomId===id&&['cleaning','inspection'].includes(t.status));
+ const label=(s:string)=>({cleaning:l('جاري التنظيف','Cleaning'),inspection:l('بانتظار المراجعة','Inspection'),completed:l('مكتمل','Completed'),cancelled:l('ملغي','Cancelled'),dirty:l('تحتاج تنظيف','Dirty')}[s]??s);
+ const refresh=()=>{setRooms(loadRooms());setTasks(loadTasks());};
+ function act(id:string,action:Parameters<typeof transition>[1]){try{transition(id,action,notes[id]??taskFor(id)?.notes??'');refresh();setError('');}catch{refresh();setError(l('تعذر تحديث الحالة. راجع حالة الغرفة وأعد المحاولة.','Unable to update. Check room status and retry.'));}}
+ const filtered=dirty.filter(r=>r.number.includes(query.trim())&&(floor==='all'||r.floorId===floor)&&(type==='all'||r.typeId===type));
+ const stale=tasks.filter(t=>['cleaning','inspection'].includes(t.status)&&!dirty.some(r=>r.id===t.roomId));
+ return <section className="space-y-5"><PageHeader title={l('إدارة النظافة','Housekeeping')} description={l('متابعة تنظيف الغرف وتجهيزها للتسكين','Track cleaning and room readiness')} actions={<Button variant="outline" onClick={refresh}>{l('تحديث','Refresh')}</Button>}/><p className="text-xs text-muted-foreground">{l('نسخة تجريبية — بيانات وهمية فقط','Demo — synthetic data only')}</p>
+ <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">{[[l('بانتظار التنظيف','Waiting'),dirty.filter(r=>!taskFor(r.id)).length],[l('جاري التنظيف','Cleaning'),dirty.filter(r=>taskFor(r.id)?.status==='cleaning').length],[l('بانتظار المراجعة','Inspection'),dirty.filter(r=>taskFor(r.id)?.status==='inspection').length],[l('غرف متاحة','Available'),active.filter(r=>r.status==='available').length]].map(([k,v])=><div key={k} className="rounded-xl border bg-card p-4"><p className="text-sm text-muted-foreground">{k}</p><p className="text-2xl font-bold">{v}</p></div>)}</div>
+ {error&&<p role="alert" className="rounded-lg bg-destructive/10 p-3 text-destructive">{error}</p>}
+ <div className="flex gap-2"><Button variant={view==='work'?'default':'outline'} onClick={()=>setView('work')}>{l('مهام النظافة','Cleaning tasks')}</Button><Button variant={view==='history'?'default':'outline'} onClick={()=>setView('history')}>{l('السجل','History')}</Button></div>
+ {view==='work'?<><div className="grid gap-3 sm:grid-cols-3"><Input aria-label={l('رقم الغرفة','Room number')} placeholder={l('بحث برقم الغرفة','Search room')} value={query} onChange={e=>setQuery(e.target.value)}/><select aria-label={l('الدور','Floor')} className={field} value={floor} onChange={e=>setFloor(e.target.value)}><option value="all">{l('كل الأدوار','All floors')}</option>{rooms.floors.map(f=><option key={f.id} value={f.id}>{ar?f.name:f.nameEn}</option>)}</select><select aria-label={l('نوع الغرفة','Room type')} className={field} value={type} onChange={e=>setType(e.target.value)}><option value="all">{l('كل الأنواع','All types')}</option>{rooms.types.map(t=><option key={t.id} value={t.id}>{ar?t.name:t.nameEn}</option>)}</select></div>
+ <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">{filtered.map(r=>{const t=taskFor(r.id);return <article key={r.id} className="space-y-3 rounded-xl border bg-card p-4"><div className="flex items-center justify-between gap-2"><strong className="text-2xl">{r.number}</strong><span className="rounded-md bg-muted px-2 py-1 text-sm">{label(t?.status??'dirty')}</span></div><p className="text-sm text-muted-foreground">{rooms.floors.find(f=>f.id===r.floorId)?.[ar?'name':'nameEn']} · {rooms.types.find(f=>f.id===r.typeId)?.[ar?'name':'nameEn']}</p>{t&&<p className="text-xs text-muted-foreground">{l('بدأ','Started')}: {new Date(t.started).toLocaleString(ar?'ar-EG':'en-GB')}</p>}<label className="grid gap-1 text-sm">{l('ملاحظات','Notes')}<Input value={notes[r.id]??t?.notes??''} onChange={e=>setNotes(n=>({...n,[r.id]:e.target.value}))}/></label><div className="flex flex-wrap gap-2">{!t?<Button onClick={()=>act(r.id,'start')}>{l('بدء التنظيف','Start cleaning')}</Button>:t.status==='cleaning'?<Button onClick={()=>act(r.id,'inspect')}>{l('انتهاء التنظيف','Finish cleaning')}</Button>:<><Button onClick={()=>act(r.id,'complete')}>{l('تأكيد الجاهزية','Confirm ready')}</Button><Button variant="outline" onClick={()=>act(r.id,'retry')}>{l('إعادة التنظيف','Reclean')}</Button></>}{t&&<Button variant="outline" onClick={()=>act(r.id,'cancel')}>{l('إلغاء المهمة','Cancel task')}</Button>}</div></article>;})}</div>{!filtered.length&&<p className="rounded-xl border p-8 text-center text-muted-foreground">{l('لا توجد غرف مطابقة تحتاج تنظيف','No matching dirty rooms')}</p>}{stale.map(t=><div key={t.id} className="flex items-center justify-between gap-2 rounded-lg border p-3"><p>{t.number} — {l('تغيرت حالة الغرفة خارج النظافة','Room status changed externally')}</p><Button variant="outline" onClick={()=>act(t.roomId,'cancel')}>{l('إغلاق المهمة','Cancel task')}</Button></div>)}</>:<div className="overflow-x-auto rounded-xl border bg-card"><table className="w-full min-w-[650px] text-sm"><thead><tr>{[l('الغرفة','Room'),l('الحالة','Status'),l('البداية','Started'),l('النهاية','Ended'),l('المدة بالدقائق','Minutes'),l('الملاحظات','Notes')].map(h=><th key={h} className="p-3 text-start">{h}</th>)}</tr></thead><tbody>{tasks.map(t=><tr key={t.id} className="border-t"><td className="p-3">{t.number}</td><td className="p-3">{label(t.status)}</td><td className="p-3">{new Date(t.started).toLocaleString(ar?'ar-EG':'en-GB')}</td><td className="p-3">{t.finished?new Date(t.finished).toLocaleString(ar?'ar-EG':'en-GB'):'—'}</td><td className="p-3">{t.finished?Math.max(0,Math.round((Date.parse(t.finished)-Date.parse(t.started))/60000)):'—'}</td><td className="p-3">{t.notes||'—'}</td></tr>)}</tbody></table>{!tasks.length&&<p className="p-6 text-center text-muted-foreground">{l('لا توجد مهام مسجلة','No recorded tasks')}</p>}</div>}</section>;
 }
