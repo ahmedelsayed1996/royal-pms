@@ -1,0 +1,13 @@
+import {projectedTotal,serviceTotal} from '@/features/guests/services/stay-storage';
+import type {Stay} from '@/features/guests/types/stay';
+export function printStatement(stay:Stay,name:string,ar:boolean){
+ const w=window.open('','_blank','width=900,height=800');if(!w)throw Error('popup');
+ const d=w.document;d.title='Royal Hotel — Statement';d.documentElement.lang=ar?'ar':'en';d.documentElement.dir=ar?'rtl':'ltr';
+ const style=d.createElement('style');style.textContent='@page{size:A4;margin:15mm}body{font:15px Arial,sans-serif;color:#18212f;margin:24px}h1,h2{text-align:center}table{width:100%;border-collapse:collapse;margin:16px 0}td,th{border:1px solid #bbb;padding:9px;text-align:start}tr{break-inside:avoid}button{padding:10px 20px}@media print{button{display:none}body{margin:0}}';d.head.append(style);
+ const l=(a:string,b:string)=>ar?a:b;const money=(n:number)=>new Intl.NumberFormat(ar?'ar-EG':'en-EG',{style:'currency',currency:'EGP'}).format(n);const add=(tag:string,text:string)=>{const el=d.createElement(tag);el.textContent=text;d.body.append(el);return el;};
+ const total=projectedTotal(stay,new Date().toISOString());const services=serviceTotal(stay);const refunds=(stay.refunds??[]).reduce((n,r)=>n+r.amount,0);
+ add('h1','Royal Hotel');add('h2',l('كشف حساب نزيل','Guest statement'));add('p',l('كشف تجريبي — ليس فاتورة ضريبية','Demo statement — not a tax invoice'));add('p',`${l('النزيل','Guest')}: ${name} | ${l('الغرفة','Room')}: ${stay.roomNumber}`);add('p',`${l('الوصول','Arrival')}: ${stay.arrival} | ${l('المغادرة','Departure')}: ${stay.closed||stay.departure||'—'}`);add('p',stay.closed?l('حساب نهائي','Final statement'):l('حساب تقديري لإقامة نشطة','Projected active stay statement'));
+ const table=d.createElement('table');d.body.append(table);const row=(values:string[],header=false)=>{const tr=d.createElement('tr');values.forEach(v=>{const cell=d.createElement(header?'th':'td');cell.textContent=v;tr.append(cell);});table.append(tr);};
+ row([l('البيان','Description'),l('المبلغ','Amount')],true);row([l('تكلفة الغرفة','Room charges'),money(total-services)]);for(const c of stay.services??[])row([`${ar?c.nameAr:c.nameEn} × ${c.quantity} (${money(c.unitPrice)})`,money(c.unitPrice*c.quantity)]);row([l('إجمالي التكلفة','Total charges'),money(total)]);row([l('إجمالي المدفوع قبل الاسترداد','Gross paid'),money(stay.paid+refunds)]);row([l('الاستردادات','Refunds'),money(refunds)]);row([l('صافي المدفوع','Net paid'),money(stay.paid)]);row([total>=stay.paid?l('المتبقي','Balance due'):l('فائض الدفع','Overpayment'),money(Math.abs(total-stay.paid))]);
+ const button=add('button',l('طباعة','Print'));button.addEventListener('click',()=>w.print());w.focus();
+}

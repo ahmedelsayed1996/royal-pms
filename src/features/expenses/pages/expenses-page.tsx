@@ -1,13 +1,30 @@
-﻿import { useTranslation } from "react-i18next";
-
-export default function ExpensesPage() {
-  const { t } = useTranslation(["common", "navigation"]);
-
-  return (
-    <section className="space-y-4">
-      <h1 className="text-2xl font-bold text-foreground">
-        {t("navigation:expenses")}
-      </h1>
-    </section>
-  );
+import {useState} from 'react';
+import {useTranslation} from 'react-i18next';
+import {Button} from '@/components/ui/button';
+import {Input} from '@/components/ui/input';
+import {PageHeader} from '@/components/shared/page-header';
+import {addExpense,reverseExpense,loadFinance,expected,round} from '@/features/finance/services/finance-storage';
+import type {Method} from '@/features/finance/services/finance-storage';
+const field='h-10 w-full rounded-lg border border-input bg-background px-3 text-sm';
+const categories=[['electricity','الكهرباء','Electricity'],['water','المياه','Water'],['internet','الإنترنت','Internet'],['maintenance','الصيانة','Maintenance'],['cleaning','النظافة','Cleaning'],['payroll','المرتبات','Payroll'],['supplies','المشتريات','Supplies'],['food','الأغذية والمشروبات','Food & beverages'],['other','أخرى','Other']];
+export default function ExpensesPage(){
+ const {i18n}=useTranslation();const ar=i18n.language.startsWith('ar');const l=(a:string,b:string)=>ar?a:b;
+ const [data,setData]=useState(loadFinance);const [amount,setAmount]=useState('');const [note,setNote]=useState('');const [category,setCategory]=useState('other');const [method,setMethod]=useState<Method>('cash');const [query,setQuery]=useState('');const [filter,setFilter]=useState('');const [dateFrom,setDateFrom]=useState('');const [dateTo,setDateTo]=useState('');const [error,setError]=useState('');const [reverseId,setReverseId]=useState('');const [reason,setReason]=useState('');
+ const shift=data.shifts.find(s=>!s.closed);const rows=data.movements.filter(m=>m.kind==='expense'||m.kind==='expense-reversal');
+ const cat=(id?:string)=>{const c=categories.find(x=>x[0]===id);return c?l(c[1],c[2]):id??'—';};
+ const money=(n:number)=>new Intl.NumberFormat(ar?'ar-EG':'en-EG',{style:'currency',currency:'EGP'}).format(n);
+ const methodName=(m:Method)=>({cash:l('نقدي','Cash'),visa:l('فيزا','Visa'),transfer:l('تحويل بنكي','Bank transfer')})[m];
+ const localDay=(at:string)=>new Date(at).toLocaleDateString('sv-SE');
+ const filtered=rows.filter(m=>(!filter||m.method===filter)&&(!dateFrom||localDay(m.at)>=dateFrom)&&(!dateTo||localDay(m.at)<=dateTo)&&(m.note+' '+cat(m.expenseCategory)).toLowerCase().includes(query.toLowerCase())).reverse();
+ const net=(items:typeof rows)=>round(items.reduce((n,m)=>n+(m.kind==='expense'?m.amount:-m.amount),0));
+ function run(fn:()=>void){try{fn();setData(loadFinance());setError('');return true;}catch{setError(l('تعذر التنفيذ: راجع الشيفت والمبلغ ورصيد الخزينة','Action failed: check shift, amount and cash balance'));return false;}}
+ return <section className="space-y-5"><PageHeader title={l('إدارة المصروفات','Expenses')} description={l('المصروفات التشغيلية وحركات الخزينة','Operating expenses and cashier movements')} actions={<Button variant="outline" onClick={()=>setData(loadFinance())}>{l('تحديث','Refresh')}</Button>}/>
+ <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">{[[l('صافي المصروفات','Net expenses'),money(net(rows))],[l('مصروفات اليوم','Today’s expenses'),money(net(rows.filter(m=>localDay(m.at)===localDay(new Date().toISOString()))))],[l('صافي المصروفات النقدية','Net cash expenses'),money(net(rows.filter(m=>m.method==='cash')))], [l('رصيد الشيفت','Shift cash'),shift?money(expected(data,shift)):'—']].map(([k,v])=><div key={k} className="rounded-xl border bg-card p-4"><p className="text-sm text-muted-foreground">{k}</p><p className="mt-2 text-xl font-semibold">{v}</p></div>)}</div>
+ {!shift&&<p className="rounded-lg border p-3 text-sm">{l('افتح شيفت من الحسابات قبل تسجيل مصروف أو استرداد.','Open a cashier shift before recording an expense or reversal.')}</p>}
+ <form className="space-y-4 rounded-xl border bg-card p-4" onSubmit={e=>{e.preventDefault();if(run(()=>addExpense(Number(amount),method,note,category))){setAmount('');setNote('');}}}><h2 className="font-semibold">{l('تسجيل مصروف','Record expense')}</h2><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"><label className="grid gap-2 text-sm">{l('التصنيف','Category')}<select className={field} value={category} onChange={e=>setCategory(e.target.value)}>{categories.map(c=><option key={c[0]} value={c[0]}>{l(c[1],c[2])}</option>)}</select></label><label className="grid gap-2 text-sm">{l('المبلغ','Amount')}<Input required type="number" min="0.01" step="0.01" value={amount} onChange={e=>setAmount(e.target.value)}/></label><label className="grid gap-2 text-sm">{l('طريقة الدفع','Method')}<select className={field} value={method} onChange={e=>setMethod(e.target.value as Method)}>{(['cash','visa','transfer'] as const).map(m=><option key={m} value={m}>{methodName(m)}</option>)}</select></label><label className="grid gap-2 text-sm">{l('البيان / رقم الإيصال','Description / receipt reference')}<Input required value={note} onChange={e=>setNote(e.target.value)}/></label></div><Button type="submit" disabled={!shift}>{l('حفظ المصروف','Save expense')}</Button></form>
+ {error&&<p role="alert" className="rounded-lg bg-destructive/10 p-3 text-destructive">{error}</p>}
+ <div className="flex flex-wrap gap-3"><Input className="max-w-xs" placeholder={l('بحث','Search')} value={query} onChange={e=>setQuery(e.target.value)}/><select aria-label={l('طريقة الدفع','Payment method')} className={field+' max-w-48'} value={filter} onChange={e=>setFilter(e.target.value)}><option value="">{l('كل طرق الدفع','All methods')}</option>{(['cash','visa','transfer'] as const).map(m=><option key={m} value={m}>{methodName(m)}</option>)}</select><label className="text-sm">{l('من','From')}<Input type="date" value={dateFrom} onChange={e=>setDateFrom(e.target.value)}/></label><label className="text-sm">{l('إلى','To')}<Input type="date" value={dateTo} onChange={e=>setDateTo(e.target.value)}/></label></div>
+ <div className="overflow-x-auto rounded-xl border bg-card"><table className="w-full text-sm"><thead><tr>{[l('التاريخ','Date'),l('التصنيف','Category'),l('البيان','Description'),l('طريقة الدفع','Method'),l('المبلغ','Amount'),l('الإجراء','Action')].map(t=><th key={t} className="p-3 text-start">{t}</th>)}</tr></thead><tbody>{filtered.map(m=><tr key={m.id} className="border-t"><td className="p-3">{new Date(m.at).toLocaleString(ar?'ar-EG':'en-GB')}</td><td className="p-3">{cat(m.expenseCategory)}</td><td className="p-3">{m.note}</td><td className="p-3">{methodName(m.method)}</td><td className="p-3">{money(m.kind==='expense'?m.amount:-m.amount)}</td><td className="p-3">{m.kind==='expense'&&!rows.some(x=>x.reversesId===m.id)?<Button variant="outline" disabled={!shift} onClick={()=>{setReverseId(m.id);setReason('');}}>{l('رد المصروف','Reverse')}</Button>:l('حركة محفوظة','Recorded')}</td></tr>)}</tbody></table>{!filtered.length&&<p className="p-6 text-center text-muted-foreground">{l('لا توجد مصروفات','No expenses')}</p>}<p className="border-t p-3 font-medium">{l('صافي النتائج','Filtered net')}: {money(net(filtered))}</p></div>
+ {reverseId&&<form className="space-y-3 rounded-xl border bg-card p-4" onSubmit={e=>{e.preventDefault();if(window.confirm(l('هل تم رد المبلغ فعليًا بنفس طريقة الدفع؟','Was the amount actually returned by the same payment method?'))&&run(()=>reverseExpense(reverseId,reason))){setReverseId('');setReason('');}}}><h2 className="font-semibold">{l('رد مصروف فعلي','Record actual expense reversal')}</h2><Input required placeholder={l('سبب الرد','Reason')} value={reason} onChange={e=>setReason(e.target.value)}/><div className="flex gap-2"><Button type="submit">{l('تأكيد الرد','Confirm reversal')}</Button><Button type="button" variant="outline" onClick={()=>setReverseId('')}>{l('إلغاء','Cancel')}</Button></div></form>}
+ </section>;
 }
