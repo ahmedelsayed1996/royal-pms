@@ -1,13 +1,23 @@
-﻿import { useTranslation } from "react-i18next";
-
-export default function SettingsPage() {
-  const { t } = useTranslation(["common", "navigation"]);
-
-  return (
-    <section className="space-y-4">
-      <h1 className="text-2xl font-bold text-foreground">
-        {t("navigation:settings")}
-      </h1>
-    </section>
-  );
+import {useState} from 'react';
+import {useTranslation} from 'react-i18next';
+import {Building2,Clock,Wallet,FileText,Monitor,Save,RotateCcw} from 'lucide-react';
+import {Button} from '@/components/ui/button';
+import {PageHeader} from '@/components/shared/page-header';
+import {useTheme} from '@/hooks/use-theme';
+import {defaults,loadSettings,saveSettings,validateSettings,type HotelSettings} from '../services/settings-storage';
+export default function SettingsPage(){
+ const {i18n}=useTranslation(),ar=i18n.language.startsWith('ar'),l=(a:string,b:string)=>ar?a:b;
+ const {theme,setTheme}=useTheme();const [saved,setSaved]=useState(loadSettings),[draft,setDraft]=useState(saved),[message,setMessage]=useState<'saved'|'invalid'|'error'|''>('');
+ const dirty=JSON.stringify(saved)!==JSON.stringify(draft);
+ const field=(key:Exclude<keyof HotelSettings,'vat'>,label:string,type='text')=><label className="grid gap-2 text-sm font-medium">{label}<input className="h-10 w-full rounded-md border bg-background px-3 text-sm" type={type} value={draft[key]} maxLength={key==='nameAr'||key==='nameEn'?120:1000} onChange={e=>{setDraft(d=>({...d,[key]:e.target.value}));setMessage('');}}/></label>;
+ const panel='rounded-xl border bg-card p-5 space-y-4';
+ const save=()=>{if(!validateSettings(draft)){setMessage('invalid');return;}try{saveSettings(draft);setSaved({...draft});setMessage('saved');}catch{setMessage('error');}};
+ return <section className="space-y-5"><PageHeader title={l('الإعدادات','Settings')} description={l('بيانات الفندق وتفضيلات النظام','Hotel profile and system preferences')} actions={<><Button variant="outline" disabled={!dirty} onClick={()=>{setDraft(saved);setMessage('');}}>{l('إلغاء التعديلات','Discard changes')}</Button><Button disabled={!dirty} onClick={save}><Save className="size-4"/>{l('حفظ','Save')}</Button></>}/>
+ {message&&<p role="status" className="rounded-md border p-3 text-sm">{message==='saved'?l('تم حفظ الإعدادات','Settings saved'):message==='invalid'?l('راجع الأسماء والبريد والمواعيد ونسبة الضريبة','Check names, email, times and tax rate'):l('تعذر حفظ الإعدادات','Unable to save settings')}</p>}
+ <div className="grid gap-4 xl:grid-cols-2"><section className={panel}><h2 className="flex items-center gap-2 font-semibold"><Building2 className="size-5 text-primary"/>{l('بيانات وهوية الفندق','Hotel profile & branding')}</h2><div className="grid gap-4 sm:grid-cols-2">{field('nameAr',l('الاسم بالعربية','Arabic name'))}{field('nameEn',l('الاسم بالإنجليزية','English name'))}{field('phone',l('الهاتف','Phone'),'tel')}{field('email',l('البريد الإلكتروني','Email'),'email')}</div>{field('address',l('العنوان','Address'))}</section>
+ <section className={panel}><h2 className="flex items-center gap-2 font-semibold"><Clock className="size-5 text-primary"/>{l('مواعيد التشغيل','Operational hours')}</h2><div className="grid gap-4 sm:grid-cols-2">{field('checkIn',l('الوصول','Check-in'),'time')}{field('checkOut',l('المغادرة','Check-out'),'time')}{field('breakfastStart',l('بداية الإفطار','Breakfast start'),'time')}{field('breakfastEnd',l('نهاية الإفطار','Breakfast end'),'time')}</div><p className="text-xs text-muted-foreground">{l('مواعيد مرجعية فقط؛ لا تغير حساب الليالي أو الحجوزات الحالية.','Reference hours only; existing billing and bookings are unchanged.')}</p></section>
+ <section className={panel}><h2 className="flex items-center gap-2 font-semibold"><Wallet className="size-5 text-primary"/>{l('الإعدادات المالية','Financial settings')}</h2><label className="grid gap-2 text-sm">{l('العملة','Currency')}<input readOnly value="EGP" className="h-10 rounded-md border bg-muted px-3"/></label><label className="grid gap-2 text-sm">{l('نسبة الضريبة المرجعية (%)','Reference tax rate (%)')}<input type="number" min="0" max="100" step="0.01" value={Number.isNaN(draft.vat)?'':draft.vat} onChange={e=>{setDraft(d=>({...d,vat:e.target.valueAsNumber}));setMessage('');}} className="h-10 rounded-md border bg-background px-3"/></label><p className="text-xs text-muted-foreground">{l('لا تطبق الضريبة تلقائيًا على الحسابات.','Tax is not automatically applied to bills.')}</p></section>
+ <section className={panel}><h2 className="flex items-center gap-2 font-semibold"><FileText className="size-5 text-primary"/>{l('كارت تسجيل النزيل','Registration card')}</h2><label className="grid gap-2 text-sm">{l('تعليمات إضافية مقترحة','Proposed additional instructions')}<textarea maxLength={1000} rows={4} value={draft.rcNotes} onChange={e=>{setDraft(d=>({...d,rcNotes:e.target.value}));setMessage('');}} className="rounded-md border bg-background p-3"/></label><p className="text-xs text-muted-foreground">{l('تُحفظ الإعدادات هنا؛ ربطها بالطباعة الحالية مؤجل.','Saved here; integration with existing printing is pending.')}</p></section>
+ <section className={panel}><h2 className="flex items-center gap-2 font-semibold"><Monitor className="size-5 text-primary"/>{l('التفضيلات الشخصية','Personal preferences')}</h2><label className="grid gap-2 text-sm">{l('اللغة','Language')}<select value={ar?'ar':'en'} onChange={e=>void i18n.changeLanguage(e.target.value)} className="h-10 rounded-md border bg-background px-3"><option value="ar">العربية</option><option value="en">English</option></select></label><label className="grid gap-2 text-sm">{l('المظهر','Theme')}<select value={theme} onChange={e=>{const v=e.target.value;if(v==='light'||v==='dark'||v==='system')setTheme(v);}} className="h-10 rounded-md border bg-background px-3"><option value="light">{l('فاتح','Light')}</option><option value="dark">{l('داكن','Dark')}</option><option value="system">{l('النظام','System')}</option></select></label><p className="text-xs text-muted-foreground">{l('تطبق التفضيلات فورًا على هذا المتصفح.','Preferences apply immediately in this browser.')}</p></section>
+ <section className={panel}><h2 className="font-semibold">{l('معلومات النظام','System information')}</h2><p className="text-sm">Royal PMS — React / Vite</p><p className="text-sm text-muted-foreground">{l('التخزين محلي تجريبي؛ لا توجد مزامنة بين الأجهزة.','Local demo storage; no cross-device synchronization.')}</p><Button variant="outline" onClick={()=>{if(window.confirm(l('استعادة الإعدادات الافتراضية في النموذج؟','Restore defaults in the form?'))){setDraft({...defaults});setMessage('');}}}><RotateCcw className="size-4"/>{l('استعادة الافتراضي','Restore defaults')}</Button><p className="text-xs text-muted-foreground">{l('لا تحذف بيانات الفندق الأخرى. اضغط حفظ لتطبيق القيم.','Does not delete other hotel data. Save to apply defaults.')}</p></section></div></section>;
 }
