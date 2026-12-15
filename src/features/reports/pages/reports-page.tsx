@@ -1,13 +1,29 @@
-﻿import { useTranslation } from "react-i18next";
-
-export default function ReportsPage() {
-  const { t } = useTranslation(["common", "navigation"]);
-
-  return (
-    <section className="space-y-4">
-      <h1 className="text-2xl font-bold text-foreground">
-        {t("navigation:reports")}
-      </h1>
-    </section>
-  );
+import {useState} from 'react';
+import {useTranslation} from 'react-i18next';
+import {Button} from '@/components/ui/button';
+import {PageHeader} from '@/components/shared/page-header';
+import {loadReportData,localDay,report} from '../services/report-data';
+const field='h-10 rounded-lg border border-input bg-background px-3 text-sm';
+export default function ReportsPage(){
+ const {i18n}=useTranslation();const ar=i18n.language.startsWith('ar'),l=(a:string,b:string)=>ar?a:b;
+ const [data,setData]=useState(loadReportData),[from,setFrom]=useState(()=>localDay(new Date().toISOString()).slice(0,7)+'-01'),[to,setTo]=useState(()=>localDay(new Date().toISOString())),[tab,setTab]=useState('overview');
+ const valid=!!from&&!!to&&from<=to,r=report(data,from,to),money=(n:number)=>new Intl.NumberFormat(ar?'ar-EG':'en-EG',{style:'currency',currency:'EGP'}).format(n);
+ const tabs=[['overview',l('الملخص','Overview')],['finance',l('المالية','Finance')],['operations',l('التشغيل','Operations')],['cashier',l('الخزينة','Cashier')]];
+ const cards=(rows:[string,string|number][])=> <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">{rows.map(([name,value])=><div key={name} className="rounded-xl border bg-card p-4"><p className="text-sm text-muted-foreground">{name}</p><p className="mt-2 text-xl font-bold break-words">{value}</p></div>)}</div>;
+ const table=(title:string,rows:[string,string|number][])=> <div className="rounded-xl border bg-card p-4"><h2 className="mb-3 font-semibold">{title}</h2>{rows.map(([name,value])=><div key={name} className="flex justify-between gap-4 border-b py-3 last:border-0"><span className="text-sm">{name}</span><span className="font-medium tabular-nums">{value}</span></div>)}</div>;
+ const methods=['cash','visa','transfer'] as const;
+ const methodLabel=(m:string)=>m==='cash'?l('نقدي','Cash'):m==='visa'?l('فيزا','Visa'):l('تحويل','Transfer');
+ const financialRows:[string,string|number][]=[[l('إيراد الغرف عند المغادرة','Room revenue at checkout'),money(r.roomRevenue)],[l('الخدمات بتاريخ تقديمها','Services by charge date'),money(r.serviceRevenue)],[l('صافي المصروفات','Net expenses'),money(r.expenses)],[l('صافي التشغيل التقريبي','Indicative operating result'),money(r.net)],[l('صافي التحصيل المسجل','Tracked net collections'),money(r.collections)],[l('العربون المحصل','Deposits received'),money(r.deposits)],[l('الاستردادات المسجلة','Tracked refunds'),money(r.refunds)]];
+ const operationRows:[string,string|number][]=[[l('وصول الإقامات','Stay arrivals'),r.arrivals],[l('مغادرة الإقامات','Stay departures'),r.departures],[l('غرف الحجوزات المنشأة','Booking rooms created'),r.bookings.length],[l('مهام نظافة مكتملة','Completed cleaning tasks'),r.completed.length],[l('متوسط مدة المهمة بالدقائق','Average task minutes'),Math.round(r.average)]];
+ function exportCsv(){const rows=[[l('من','From'),from],[l('إلى','To'),to],...financialRows,...operationRows];const cell=(v:string|number)=>'"'+String(v).replaceAll('"','""')+'"';const url=URL.createObjectURL(new Blob(['\ufeff'+rows.map(row=>row.map(cell).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download=`royal-report-${from}-${to}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+ return <section className="space-y-5"><PageHeader title={l('التقارير','Reports')} description={l('متابعة الأداء المالي والتشغيلي','Financial and operational performance')} actions={<Button variant="outline" onClick={()=>setData(loadReportData())}>{l('تحديث','Refresh')}</Button>}/>
+ <div className="flex flex-wrap items-end gap-3 rounded-xl border bg-card p-4"><label className="grid gap-1 text-sm">{l('من','From')}<input className={field} type="date" value={from} onChange={e=>setFrom(e.target.value)}/></label><label className="grid gap-1 text-sm">{l('إلى','To')}<input className={field} type="date" value={to} onChange={e=>setTo(e.target.value)}/></label><Button disabled={!valid} onClick={exportCsv}>{l('تصدير CSV','Export CSV')}</Button></div>
+ <p className="text-xs text-muted-foreground">{l('بيانات تجريبية محلية. الإشغال الحالي لا يتأثر بالفترة. إيراد الغرف ينسب لتاريخ المغادرة والخدمات لتاريخ تقديمها؛ التحصيل يشمل الحركات المسجلة فقط.','Local demo data. Current occupancy is independent of dates. Room revenue is attributed to checkout, services to charge date; collections include tracked movements only.')}</p>
+ {!valid?<p role="alert" className="text-destructive">{l('اختر فترة صحيحة','Select a valid date range')}</p>:<><div className="flex flex-wrap gap-2">{tabs.map(([id,name])=><Button key={id} variant={tab===id?'default':'outline'} onClick={()=>setTab(id)}>{name}</Button>)}</div>
+ {tab==='overview'&&<>{cards([[l('الإشغال الحالي','Current occupancy'),`${r.rooms.length?Math.round(r.occupied/r.rooms.length*100):0}%`],[l('صافي التحصيل','Net collections'),money(r.collections)],[l('صافي المصروفات','Net expenses'),money(r.expenses)],[l('صافي التشغيل التقريبي','Indicative operating result'),money(r.net)]])}{table(l('حالة الغرف الآن','Current room status'),[['available',l('متاحة','Available')],['occupied',l('مشغولة','Occupied')],['dirty',l('تحتاج تنظيف','Dirty')],['maintenance',l('صيانة','Maintenance')]].map(([id,name])=>[name,r.rooms.filter(x=>x.status===id).length]))}</>}
+ {tab==='finance'&&<>{table(l('الملخص المالي','Financial summary'),financialRows)}{table(l('صافي التحصيل حسب طريقة الدفع','Net collections by method'),methods.map(m=>[methodLabel(m),money(r.movements.filter(x=>x.method===m).reduce((n,x)=>n+(['payment','deposit'].includes(x.kind)?x.amount:x.kind==='refund'?-x.amount:0),0))]))}{table(l('صافي المصروفات حسب التصنيف','Net expenses by category'),Array.from(new Set(r.movements.filter(x=>x.kind==='expense'||x.kind==='expense-reversal').map(x=>x.expenseCategory??'other'))).map(c=>[c,money(r.movements.filter(x=>(x.expenseCategory??'other')===c).reduce((n,x)=>n+(x.kind==='expense'?x.amount:x.kind==='expense-reversal'?-x.amount:0),0))]))}</>}
+ {tab==='operations'&&<>{table(l('النزلاء والنظافة','Stays and housekeeping'),operationRows)}{table(l('الحالة الحالية لغرف الحجوزات المنشأة في الفترة','Current status of booking rooms created in period'),[['pending',l('معلق','Pending')],['confirmed',l('مؤكد','Confirmed')],['checked-in',l('تم الوصول','Checked in')],['cancelled',l('ملغي','Cancelled')],['no-show',l('عدم حضور','No show')]].map(([id,name])=>[name,r.bookings.filter(x=>x.status===id).length]))}</>}
+ {tab==='cashier'&&<>{cards([[l('رصيد الشيفت المفتوح الآن','Current open shift balance'),r.openBalance===null?'—':money(r.openBalance)],[l('الشيفتات المغلقة','Closed shifts'),r.shifts.length],[l('إجمالي العجز','Total shortage'),money(r.shifts.reduce((n,s)=>n+Math.max(0,(s.expected??0)-(s.actual??0)),0))],[l('إجمالي الزيادة','Total surplus'),money(r.shifts.reduce((n,s)=>n+Math.max(0,(s.actual??0)-(s.expected??0)),0))]])}{table(l('فروق الشيفتات المغلقة','Closed shift variances'),r.shifts.map(s=>[`${localDay(s.closed??'')} · ${s.id.slice(0,8)}`,money((s.actual??0)-(s.expected??0))]))}</>}
+ </>}
+ </section>;
 }
